@@ -18,12 +18,12 @@ KAC browser ── code login, then POST actions ┼── Node server (LAN) ─
                                              │                         kartboard-state.json + access codes
                                              │
 Admin browser ── Access JWT, then code API ──┴── Cloudflare Worker ── Durable Object KartBoardRoom
-      /auth/apps/kartboard-admin*                  /auth/apps/kartboard*     SQLite storage + SSE clients
+      /auth/apps/kartboard-admin*                  /happykarts/kartboard*    SQLite storage + SSE clients
 ```
 
 The server, whether Node or the Durable Object, is the sole authority for the practice-day state. Browsers calculate the countdown from server timestamps. They do not send a request every second.
 
-Hosted pages live at `https://designacle.au/auth/apps/kartboard/`. Admin lives at `https://designacle.au/auth/apps/kartboard-admin/` so it stays on the existing Access application. The browser resolves `styles.css`, `api/state`, and `api/events` from the document URL, so the same files work at the local server root. `/auth/apps/kartboard` redirects to `control.html`.
+Hosted pages live at `https://designacle.au/happykarts/kartboard/` (`HOSTED_BASE_PATH` in `src/http/constants.js`). Admin lives at `https://designacle.au/auth/apps/kartboard-admin/` so it stays on the existing Access application. The browser resolves `styles.css`, `api/state`, and `api/events` from the document URL, so the same files work at the local server root. `/happykarts/kartboard` and `/happykarts` redirect to `board.html`. The old `/auth/apps/kartboard/*` prefix 301s to the new one.
 
 The only clock is the current session. `+ 1 minute` moves `startedAt` later while running, or adds to `pausedRemainingMs` while paused, so more time remains. **Advance by 1 minute** uses those same fields with the opposite sign, so the countdown ends one minute sooner and the next class can be started earlier. Remaining time stops at zero. The next class does not store its own start time; it starts when the controller taps the main button. Both actions go through `POST /api/action` with the session, Origin header, and `expectedRevision`. The public board reads the updated `startedAt` from the next state event.
 
@@ -69,7 +69,7 @@ Node composition root. Importing the HTTP module does not listen. `server.js` lo
 
 ### `worker/index.mjs` and `worker/room.mjs`
 
-The Worker serves embedded static files for `/auth/apps/kartboard` and `/auth/apps/kartboard-admin`, verifies the Cloudflare Access JWT before admin HTML or `/api/admin/*`, and forwards API requests to one Durable Object named `practice-day`. The Durable Object checks the JWT again. `workers.dev` and preview URLs are disabled in `wrangler.jsonc`.
+The Worker serves embedded static files for `/happykarts/kartboard` and `/auth/apps/kartboard-admin`, redirects the old `/auth/apps/kartboard` prefix, verifies the Cloudflare Access JWT before admin HTML or `/api/admin/*`, and forwards API requests to one Durable Object named `practice-day`. The Durable Object checks the JWT again. `workers.dev` and preview URLs are disabled in `wrangler.jsonc`.
 
 ## Browser boundaries
 
@@ -83,7 +83,7 @@ The Worker serves embedded static files for `/auth/apps/kartboard` and `/auth/ap
 
 ## API
 
-All paths below are under the base path. Locally that is empty. Hosted, it is `/auth/apps/kartboard`.
+All paths below are under the base path. Locally that is empty. Hosted, it is `/happykarts/kartboard`.
 
 ### `GET /api/meta`
 
@@ -129,7 +129,7 @@ Errors use `{ "error": { "code": "...", "message": "..." } }`. `REVISION_REQUIRE
 
 ## Access
 
-See [ACCESS.md](ACCESS.md). The public board and its read API are unauthenticated. The controller is a code plus a signed cookie. Cloudflare Access must bypass `designacle.au/auth/apps/kartboard` and `auth/apps/kartboard/*` without swallowing `kartboard-admin`. Admin verifies the Access JWT and fails closed when `ACCESS_AUD` is missing.
+See [ACCESS.md](ACCESS.md). The public board and its read API are unauthenticated. The controller is a code plus a signed cookie. The public paths are under `/happykarts`, outside Cloudflare Access. Admin stays under `/auth/apps/kartboard-admin`. Admin verifies the Access JWT and fails closed when `ACCESS_AUD` is missing.
 
 ## Known limits
 

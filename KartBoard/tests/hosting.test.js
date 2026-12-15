@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
-const { HOSTED_BASE_PATH } = require('../src/http/constants');
+const { HOSTED_BASE_PATH, LEGACY_BASE_PATH, ADMIN_BASE_PATH } = require('../src/http/constants');
 const { createKartBoardApp } = require('../src/application/create-app');
 const { createDefaultState } = require('../src/domain/state');
 const { controllerUser, mutationHeaders } = require('./helpers');
@@ -87,7 +87,10 @@ test('worker serves the public board and keeps mutations behind the room', async
   }), env);
   assert.equal(login.status, 200);
   const setCookie = login.headers.getSetCookie()[0];
-  assert.match(setCookie, /Path=\/auth\/apps\/kartboard/);
+  assert.match(setCookie, /; Path=\/happykarts\/kartboard;/);
+  assert.match(setCookie, /HttpOnly/);
+  assert.match(setCookie, /SameSite=Strict/);
+  assert.match(setCookie, /Secure/);
   const cookie = setCookie.split(';')[0];
   const changed = await worker.fetch(new Request(`https://designacle.au${HOSTED_BASE_PATH}/api/action`, {
     method: 'POST',
@@ -99,4 +102,50 @@ test('worker serves the public board and keeps mutations behind the room', async
   const saved = await storage.get('state');
   assert.equal(saved.notice, 'Hosted');
   assert.equal((await worker.fetch(new Request('https://designacle.au/api/state'), env)).status, 404);
+});
+
+test('hosted paths live under /happykarts/kartboard', () => {
+  assert.equal(HOSTED_BASE_PATH, '/happykarts/kartboard');
+  assert.equal(LEGACY_BASE_PATH, '/auth/apps/kartboard');
+  assert.equal(ADMIN_BASE_PATH, '/auth/apps/kartboard-admin');
+});
+
+test('worker routes /happykarts, the board root, and the old /auth/apps/kartboard prefix', async () => {
+  await import('../scripts/embed-assets.mjs');
+  const { default: worker } = await import('../worker/index.mjs');
+  const env = {};
+  const get = (pathname, init) => worker.fetch(new Request(`https://designacle.au${pathname}`, init), env);
+  for (const pathname of ['/happykarts', '/happykarts/']) {
+    const response = await get(pathname);
+    assert.equal(response.status, 302, pathname);
+    assert.equal(response.headers.get('location'), '/happykarts/kartboard/board.html', pathname);
+  }
+  for (const pathname of ['/happykarts/kartboard', '/happykarts/kartboard/']) {
+    const response = await get(pathname);
+    assert.equal(response.status, 302, pathname);
+    assert.equal(response.headers.get('location'), '/happykarts/kartboard/board.html', pathname);
+  }
+  for (const pathname of ['/happykarts/other', '/happykarts/other/board.html', '/happykarts/kartboardx', '/happykarts/KartBoard/board.html', '/happykarts/kartboard/missing.html']) {
+    assert.equal((await get(pathname)).status, 404, pathname);
+  }
+  const help = await get('/happykarts/kartboard/help.html');
+  assert.equal(help.status, 200);
+  const legacyBoard = await get('/auth/apps/kartboard/board.html?x=1');
+  assert.equal(legacyBoard.status, 301);
+  assert.equal(legacyBoard.headers.get('location'), '/happykarts/kartboard/board.html?x=1');
+  const legacyRoot = await get('/auth/apps/kartboard');
+  assert.equal(legacyRoot.status, 301);
+  assert.equal(legacyRoot.headers.get('location'), '/happykarts/kartboard/');
+  const legacyApi = await get('/auth/apps/kartboard/api/state');
+  assert.equal(legacyApi.status, 301);
+  assert.equal(legacyApi.headers.get('location'), '/happykarts/kartboard/api/state');
+  const legacyPost = await get('/auth/apps/kartboard/api/action', { method: 'POST', body: '{}' });
+  assert.equal(legacyPost.status, 301);
+  const legacyAdmin = await get('/auth/apps/kartboard/admin.html');
+  assert.equal(legacyAdmin.status, 302);
+  assert.equal(legacyAdmin.headers.get('location'), `${ADMIN_BASE_PATH}/admin.html`);
+  assert.equal((await get('/auth/apps/kartboard/%2e%2e/package.json')).status, 404);
+  const admin = await get(`${ADMIN_BASE_PATH}/admin.html`, { headers: { accept: 'text/html' } });
+  assert.equal(admin.status, 401);
+  assert.equal((await get('/auth/apps/kartboardx')).status, 404);
 });

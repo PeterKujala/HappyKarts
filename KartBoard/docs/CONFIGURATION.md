@@ -8,7 +8,8 @@
 | --- | --- |
 | Worker name | `kartboard` |
 | Account | `7912f938c8a8f9ab3f6985fa2ffcd80f` (same account as day-planner) |
-| Routes | `designacle.au/auth/apps/kartboard*` and `designacle.au/auth/apps/kartboard-admin*` |
+| Routes | `designacle.au/happykarts/kartboard*`, `designacle.au/happykarts`, `designacle.au/happykarts/`, `designacle.au/auth/apps/kartboard*` (old prefix, 301), `designacle.au/auth/apps/kartboard-admin*` |
+| Base path | `HOSTED_BASE_PATH` in `src/http/constants.js` (`/happykarts/kartboard`) |
 | `workers_dev` | `false` |
 | `preview_urls` | `false` |
 | Durable Object binding | `KARTBOARD` → class `KartBoardRoom` |
@@ -63,7 +64,7 @@ Sessions store the code id and version. Revoke and regenerate invalidate cookies
 | `KARTBOARD_PORT` | `4317` |
 | `KARTBOARD_STATE_FILE` | `kartboard-state.json` |
 | `KARTBOARD_PID_FILE` | `kartboard.pid` |
-| `KARTBOARD_BASE_PATH` | empty (site root). Set `/auth/apps/kartboard` to mimic the hosted board paths locally. |
+| `KARTBOARD_BASE_PATH` | empty (site root). Set `/happykarts/kartboard` to mimic the hosted board paths locally. |
 | `KARTBOARD_USERS_FILE` | `kartboard-users.json` |
 | `KARTBOARD_USERS` | optional JSON override of the user file |
 | `KARTBOARD_ACCESS_CODES_FILE` | `kartboard-access-codes.json` |
@@ -88,9 +89,9 @@ Names are 1–40 characters. Seed PINs are 4–8 digits and must be unique. Admi
 
 ## URLs the dashboard should keep
 
-- https://designacle.au/auth/apps/kartboard/board.html
-- https://designacle.au/auth/apps/kartboard/control.html
-- https://designacle.au/auth/apps/kartboard/help.html
+- https://designacle.au/happykarts/kartboard/board.html
+- https://designacle.au/happykarts/kartboard/control.html
+- https://designacle.au/happykarts/kartboard/help.html
 - https://designacle.au/auth/apps/kartboard-admin/admin.html
 
-`/auth/apps/kartboard` and `/auth/apps/kartboard/` redirect to the controller. `/auth/apps/kartboard-admin` and `/auth/apps/kartboard-admin/` redirect to the admin page. Asset and API URLs in the browser are resolved from the page URL, so the same HTML works at the hosted prefix and at the local server root.
+`/happykarts`, `/happykarts/`, `/happykarts/kartboard`, and `/happykarts/kartboard/` redirect to the board. Old `/auth/apps/kartboard/*` URLs 301 to the same path under `/happykarts/kartboard`. `/auth/apps/kartboard-admin` and `/auth/apps/kartboard-admin/` redirect to the admin page. Asset and API URLs in the browser are resolved from the page URL, so the same HTML works at the hosted prefix and at the local server root.

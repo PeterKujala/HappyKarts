@@ -6,7 +6,7 @@ KartBoard has three audiences. The public board and the controller are not behin
 
 Anyone who can open the URL can view the board and the controller instructions. No code, no Cloudflare Access login, and no cookie.
 
-Public, read-only routes under `/auth/apps/kartboard`:
+Public, read-only routes under `/happykarts/kartboard` (`https://designacle.au/happykarts/kartboard/`):
 
 - `GET` or `HEAD` `/board.html`, `/help.html`, and the shared static files (`styles.css`, `board.js`, `control.js`, `js/*`)
 - `GET` or `HEAD` `/api/meta`
@@ -24,7 +24,7 @@ Letters and digits are accepted. Older numeric codes still work. The optional `n
 Changing the day requires all of the following:
 
 1. A code that matches a registered controller (`POST /api/login`).
-2. A valid `kartboard_session` cookie: HMAC-SHA256, `HttpOnly`, `SameSite=Strict`, `Path=/auth/apps/kartboard`, `Secure` on HTTPS, about 180 days. The cookie carries the code id and version.
+2. A valid `kartboard_session` cookie: HMAC-SHA256, `HttpOnly`, `SameSite=Strict`, `Path=/happykarts/kartboard`, `Secure` on HTTPS, about 180 days. The cookie carries the code id and version.
 3. `POST /api/action` from the same origin, with `Content-Type: application/json` and the header `X-KartBoard-Request: 1`.
 4. `expectedRevision` equal to the revision the controller last saw. A missing revision is HTTP 400. A stale revision is HTTP 409. The controller then reloads state and shows a refresh banner.
 
@@ -40,11 +40,11 @@ This is a club code, not a high-assurance identity system. Anyone who knows a re
 
 ## Admin
 
-Admin creates the codes. It is not on the bypassed KartBoard path.
+Admin creates the codes. It is not on the public KartBoard path.
 
 - Page: `https://designacle.au/auth/apps/kartboard-admin/admin.html`
 - API: `https://designacle.au/auth/apps/kartboard-admin/api/admin/*`
-- `https://designacle.au/auth/apps/kartboard/admin.html` only redirects to the protected page. The API is not served on the bypassed prefix.
+- `https://designacle.au/happykarts/kartboard/admin.html` and the old `https://designacle.au/auth/apps/kartboard/admin.html` only redirect to the protected page. The admin API is not served on the public prefix.
 
 The Worker verifies `Cf-Access-Jwt-Assertion` with the team JWKS from `https://designacle.cloudflareaccess.com/cdn-cgi/access/certs`. The audience must equal the `ACCESS_AUD` secret or variable. If `ACCESS_AUD` is missing, admin fails closed. `Cf-Access-Authenticated-User-Email` is accepted only when it matches the email inside the token.
 
@@ -52,32 +52,33 @@ The Worker verifies `Cf-Access-Jwt-Assertion` with the team JWKS from `https://d
 
 Mutations also require the same Origin and `X-KartBoard-Request` checks as the controller. The admin list decrypts each sealed code and shows it beside the name, with copy and show/hide. Sign-in still checks the PBKDF2 hash and does not need the sealing key. A code with no ciphertext, or one that does not decrypt with the current key, is shown as **Hidden — regenerate to view**.
 
-## Cloudflare Access changes Peter must make
+## Hosted paths and Cloudflare Access
 
-The existing Access application **designacle private apps** protects `designacle.au/auth/apps/*`. A more specific **Bypass** application must keep the public board and the controller off that login. The bypass path must not also cover admin.
+The base path is one constant, `HOSTED_BASE_PATH` in `src/http/constants.js` (`/happykarts/kartboard`). The Worker routes in `wrangler.jsonc` must match it.
 
-`auth/apps/kartboard*` matches `auth/apps/kartboard-admin` as well, because `*` continues through `-admin`. That would bypass Access for admin, and the Worker would then reject the page because no Access JWT is present. Narrow the bypass:
+| Path | Who | What the Worker does |
+| --- | --- | --- |
+| `/happykarts/kartboard/*` | Everyone | Board, help, controller, public API, controller API |
+| `/happykarts/kartboard`, `/happykarts/kartboard/` | Everyone | 302 to `board.html` |
+| `/happykarts`, `/happykarts/` | Everyone | 302 to `/happykarts/kartboard/board.html` |
+| anything else under `/happykarts` | Everyone | 404 (only KartBoard lives there) |
+| `/auth/apps/kartboard-admin/*` | **designacle private apps** (Access) | Admin page and admin API, JWT checked against `ACCESS_AUD` |
+| `/auth/apps/kartboard/*` (old public prefix) | May go behind owner-only Access | 301 to the same path under `/happykarts/kartboard`; `admin.html` 302s to the admin page |
 
-1. Open https://one.dash.cloudflare.com/ → **Access controls** → **Applications** → the KartBoard bypass application (or add one if it is not there yet).
-2. Application name: `KartBoard`.
-3. Public hostnames on `designacle.au`, subdomain empty:
-   - Path: `auth/apps/kartboard`
-   - Path: `auth/apps/kartboard/*`
-4. Do not add `auth/apps/kartboard*` and do not add `auth/apps/kartboard-admin`.
-5. Policy `KartBoard bypass`: action **Bypass**, include **Everyone**. No Allow or Block policy on this application.
+`/happykarts/*` is outside `/auth/*`, so the public board and the controller need no Cloudflare Access bypass application. Do not put an Access application on `/happykarts`. The old KartBoard bypass for `auth/apps/kartboard` and `auth/apps/kartboard/*` is no longer needed and can be removed when `/auth/*` moves to owner-only Access. After that, a request to the old prefix is answered by the Access login before it reaches the Worker, which is expected; the 301 only helps visitors who still pass Access.
 
-Leave **designacle private apps** on `designacle.au/auth/apps/*`. That application is less specific than the bypass, so the board and controller stay open, and `designacle.au/auth/apps/kartboard-admin*` stays on the private app. Do not add a separate bypass for admin.
+Leave **designacle private apps** (or the owner-only application that replaces it) covering `designacle.au/auth/apps/kartboard-admin*`. Copy its **Application Audience (AUD)** tag into the Worker secret `ACCESS_AUD`. A bypass application does not issue the JWT this check expects. If the protecting application changes, update `ACCESS_AUD` to the new audience tag.
 
-The Worker route `designacle.au/auth/apps/kartboard-admin*` is on the same `kartboard` Worker. It is covered by **designacle private apps**, not by the KartBoard bypass.
+After a deploy, in a private window:
 
-Copy the **Application Audience (AUD)** tag from **designacle private apps** into the Worker secret `ACCESS_AUD`. A bypass application does not issue the JWT this check expects.
-
-After it is in place, in a private window:
-
-- `https://designacle.au/auth/apps/kartboard/board.html` shows the board with no Access login.
-- `https://designacle.au/auth/apps/kartboard/control.html` shows the access-code field, not the Access login.
+- `https://designacle.au/happykarts/kartboard/board.html` shows the board with no Access login.
+- `https://designacle.au/happykarts/kartboard/control.html` shows the access-code field, not the Access login.
+- `https://designacle.au/happykarts` redirects to the board.
+- `https://designacle.au/auth/apps/kartboard/board.html` redirects to the new board (or to the Access login once `/auth/*` is owner-only).
 - `https://designacle.au/auth/apps/kartboard-admin/admin.html` shows the Access login.
 - `https://designacle.au/auth/apps/day-planner/` still asks for Access.
+
+Moving the cookie path to `/happykarts/kartboard` means controllers signed in on the old prefix sign in once more with their code.
 
 ## Local admin
 
@@ -85,4 +86,4 @@ After it is in place, in a private window:
 
 ## What stays behind Access
 
-`designacle.au/auth/apps/day-planner*` and every other path under `/auth/apps/` except the narrowed KartBoard bypass stay on **designacle private apps**. The public website on Cloudflare Pages is unchanged.
+`designacle.au/auth/apps/day-planner*`, the KartBoard admin, and every other path under `/auth/apps/` stay behind Access. The public website on Cloudflare Pages is unchanged apart from `/happykarts`, which the Worker routes take over.

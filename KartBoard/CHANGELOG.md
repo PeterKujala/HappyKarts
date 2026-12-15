@@ -2,6 +2,15 @@
 
 Entries from 22 November 2026 onward match git history in the HappyKarts repository. Earlier entries were reconstructed before that import, so their exact edit order is not a git log.
 
+## 2026-12-15 — 0.5.0 public path moves to /happykarts/kartboard
+
+- The public board, help, and controller are served at `https://designacle.au/happykarts/kartboard/`, outside Cloudflare Access. The base path is one constant, `HOSTED_BASE_PATH` in `src/http/constants.js`; QR codes, embedded assets, the Worker, and the Durable Object read it from there.
+- `/happykarts`, `/happykarts/`, `/happykarts/kartboard`, and `/happykarts/kartboard/` redirect (302) to the board. Anything else under `/happykarts` is 404.
+- Old `/auth/apps/kartboard/*` URLs get a 301 to the same path under `/happykarts/kartboard`. `/auth/apps/kartboard/admin.html` still redirects to the protected admin page. That route stays on the Worker while `/auth/*` moves behind owner-only Access.
+- The session cookie path is now `/happykarts/kartboard`. Controllers signed in on the old prefix sign in again. Codes, PBKDF2 hashing, rate limits, Origin and `X-KartBoard-Request` checks, and revision checks are unchanged.
+- Admin stays at `/auth/apps/kartboard-admin/` with the same `ACCESS_AUD` JWT check.
+- New Worker routes `designacle.au/happykarts/kartboard*`, `designacle.au/happykarts`, and `designacle.au/happykarts/`. Same Durable Object binding, no new migration.
+
 ## 2026-11-22 — 0.4.2 admin list shows access codes
 
 - The admin list shows each code beside its name, with copy and a show/hide toggle. Codes stay shown until Hide is tapped. Verification still uses the PBKDF2 hash.

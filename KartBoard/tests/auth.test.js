@@ -148,6 +148,6 @@ test('blocks cross-site posts even with a valid session', async () => {
 });
 
 test('hosted URLs are the dashboard targets', () => {
-  assert.equal(PUBLIC_BOARD_URL, 'https://designacle.au/auth/apps/kartboard/board.html');
-  assert.equal(CONTROLLER_URL, 'https://designacle.au/auth/apps/kartboard/control.html');
+  assert.equal(PUBLIC_BOARD_URL, 'https://designacle.au/happykarts/kartboard/board.html');
+  assert.equal(CONTROLLER_URL, 'https://designacle.au/happykarts/kartboard/control.html');
 });
