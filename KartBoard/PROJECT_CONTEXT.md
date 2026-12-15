@@ -26,15 +26,15 @@ This document was last reconciled with the project files on 22 November 2026. Th
 
 | Area | Status | Current position |
 | --- | --- | --- |
-| Communication-only MVP | **IMPLEMENTED** | Controller and public board. Hosted at `/auth/apps/kartboard` and still runnable as a local Node server. |
+| Communication-only MVP | **IMPLEMENTED** | Controller and public board. Hosted at `/happykarts/kartboard` and still runnable as a local Node server. |
 | KAC controller | **IMPLEMENTED** | Pre-practice setup, one-tap session advancement, quick controls, notices, and live running-order editing. |
 | Public display | **IMPLEMENTED** | Responsive, view-only board with live updates and reconnect behavior. |
 | Persistence and recovery | **IMPLEMENTED** | Local JSON file with backup. Hosted state is one SQLite Durable Object. Both use the same migration and revision rules. |
 | Local network access | **IMPLEMENTED** | `npm start` still listens on the LAN. The hosted URLs are the ones to publish. |
-| Static QR access cards | **IMPLEMENTED** | QR images encode `https://designacle.au/auth/apps/kartboard/board.html` and `control.html`. `npm run qr` regenerates them. |
+| Static QR access cards | **IMPLEMENTED** | QR images encode `https://designacle.au/happykarts/kartboard/board.html` and `control.html`. `npm run qr` regenerates them. |
 | Automatic QR generation | **IMPLEMENTED** | `scripts/generate-qr.mjs`. The running server does not draw QR codes itself. |
 | One-day Ipswich trial | **DECIDED** | Preferred next validation step; not recorded as completed. |
-| Hosted deployment | **IMPLEMENTED** | Cloudflare Worker `kartboard` on `designacle.au/auth/apps/kartboard*`. Not deployed by this repository. See `docs/DEPLOYMENT.md`. |
+| Hosted deployment | **IMPLEMENTED** | Cloudflare Worker `kartboard` on `designacle.au/happykarts/kartboard*` (old `/auth/apps/kartboard*` 301s there). Not deployed by this repository. See `docs/DEPLOYMENT.md`. |
 | Authentication | **IMPLEMENTED** | Public board is open. Controller requires a registered PIN and a signed cookie. See `docs/ACCESS.md`. |
 | TLS | **IMPLEMENTED** | HTTPS on the hosted site. Local LAN remains HTTP, with the session cookie not marked Secure. |
 | Tenancy | **PROPOSED** | Still one venue and one practice day. |
@@ -398,8 +398,8 @@ The project folder can be synchronised through OneDrive, but that does not itsel
 
 ### QR status
 
-- `KartBoard-iPhone-QR.png` — public board at `https://designacle.au/auth/apps/kartboard/board.html`.
-- `KartBoard-KAC-QR.png` — controller at `https://designacle.au/auth/apps/kartboard/control.html`.
+- `KartBoard-iPhone-QR.png` — public board at `https://designacle.au/happykarts/kartboard/board.html`.
+- `KartBoard-KAC-QR.png` — controller at `https://designacle.au/happykarts/kartboard/control.html`.
 - `KartBoard-QR-Codes.png` — labelled side-by-side presentation of both.
 
 Regenerate with `npm run qr` after a URL change. The old LAN address `192.168.50.131:4317` is no longer encoded.

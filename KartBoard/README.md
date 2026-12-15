@@ -4,8 +4,10 @@ KartBoard is a real-time practice-session board for a kart club. One controller 
 
 The hosted app is the one to use at the track:
 
-- Public board: https://designacle.au/auth/apps/kartboard/board.html
-- Controller: https://designacle.au/auth/apps/kartboard/control.html
+- Public board: https://designacle.au/happykarts/kartboard/board.html
+- Controller: https://designacle.au/happykarts/kartboard/control.html
+
+The old `https://designacle.au/auth/apps/kartboard/` links redirect to these. The hosted base path is set once, as `HOSTED_BASE_PATH` in `src/http/constants.js`.
 
 The public board needs no login. The controller asks for an access code only. KartBoard finds the matching name and the page says **Signed in as** that controller. Instructions are on the controller via **Instructions**, and **Show me** explains each control without changing the day. Session controls are Pause and Continue, Advance by 1 minute and Add 1 minute, Previous class and Next class, then Changeover and Take a break. **Advance by 1 minute** ends the current session one minute sooner. **Add 1 minute** adds time. KartBoard is communication only. Lights, flags, officials, and announcements stay authoritative.
 

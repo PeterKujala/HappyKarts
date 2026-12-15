@@ -1,15 +1,17 @@
 # Deployment
 
-Do not deploy until the Access bypass in [ACCESS.md](ACCESS.md) is narrowed and `ACCESS_AUD` is ready. This repository does not deploy itself.
+Deploy with `npx wrangler deploy` once `ACCESS_AUD` and the secrets below exist. This repository does not deploy itself. Hosted paths are described in [ACCESS.md](ACCESS.md).
 
 ## What gets deployed
 
 A Cloudflare Worker named `kartboard` on account `7912f938c8a8f9ab3f6985fa2ffcd80f`, routes:
 
-- `designacle.au/auth/apps/kartboard*`
-- `designacle.au/auth/apps/kartboard-admin*`
+- `designacle.au/happykarts/kartboard*` (public board and controller)
+- `designacle.au/happykarts` and `designacle.au/happykarts/` (redirect to the board)
+- `designacle.au/auth/apps/kartboard*` (old public prefix, 301 to `/happykarts/kartboard/*`)
+- `designacle.au/auth/apps/kartboard-admin*` (admin, behind Access)
 
-`workers.dev` and preview URLs are off, matching day-planner. The public site stays on Cloudflare Pages. These routes are more specific than the Pages site, so only these prefixes move to the Worker.
+`workers.dev` and preview URLs are off, matching day-planner. The public site stays on Cloudflare Pages. These routes are more specific than the Pages site, so only these prefixes move to the Worker. Other paths under `/happykarts/` that reach the Worker get 404. The base path is `HOSTED_BASE_PATH` in `src/http/constants.js`; keep the routes in step with it.
 
 State, live updates, sign-in rate limits, and access-code hashes live in one SQLite-backed Durable Object, `KartBoardRoom`, binding `KARTBOARD`. The migration tag `v1` creates that class on the first deploy. There is no KV namespace and no D1 database to create beforehand. Workers Free includes SQLite Durable Objects. A later deploy does not add a second migration; the same class stores the `accessCodes` key.
 
@@ -17,11 +19,12 @@ While public boards are connected, the object stays awake to push Server-Sent Ev
 
 ## One-time setup
 
-1. Narrow the KartBoard Access bypass to `auth/apps/kartboard` and `auth/apps/kartboard/*`, as in [ACCESS.md](ACCESS.md). Leave `kartboard-admin` on **designacle private apps**.
+1. Keep `kartboard-admin` on **designacle private apps** (or its owner-only replacement), as in [ACCESS.md](ACCESS.md). `/happykarts/*` needs no Access application.
 2. From `KartBoard/`:
 
 ```text
-npm install
+npm ci
+npm run lint
 npm test
 npm run typecheck
 npm run build
@@ -46,12 +49,14 @@ node scripts/manage-users.mjs export | npx wrangler secret put KARTBOARD_USERS
 npx wrangler deploy
 ```
 
-The API token needs Workers Scripts Edit, Workers Routes Edit on zone `designacle.au`, Account Read, and Durable Objects permission (included with Workers Scripts on current accounts). A successful deploy lists both routes and the `env.KARTBOARD (KartBoardRoom)` Durable Object. It must not list a `workers.dev` URL.
+The API token needs Workers Scripts Edit, Workers Routes Edit on zone `designacle.au`, Account Read, and Durable Objects permission (included with Workers Scripts on current accounts). A successful deploy lists all five routes and the `env.KARTBOARD (KartBoardRoom)` Durable Object. It must not list a `workers.dev` URL.
 
 5. Check, in a private window:
-   - https://designacle.au/auth/apps/kartboard/board.html opens with no Access login.
-   - https://designacle.au/auth/apps/kartboard/help.html opens with no Access login.
-   - https://designacle.au/auth/apps/kartboard/control.html shows **Enter your access code**, not an Access login and not a name list.
+   - https://designacle.au/happykarts/kartboard/board.html opens with no Access login.
+   - https://designacle.au/happykarts/kartboard/help.html opens with no Access login.
+   - https://designacle.au/happykarts redirects to the board.
+   - https://designacle.au/auth/apps/kartboard/board.html redirects (301) to the new board, or to the Access login once `/auth/*` is owner-only.
+   - https://designacle.au/happykarts/kartboard/control.html shows **Enter your access code**, not an Access login and not a name list.
    - https://designacle.au/auth/apps/kartboard-admin/admin.html asks for Access. After login, generate a code, copy it, and sign the controller in with that code alone. The controller says **Signed in as** the name you entered.
    - A wrong code is rejected. After a correct code, Start changes the public board. Revoke on the admin page signs that device out of further changes.
    - https://designacle.au/auth/apps/day-planner/ still asks for Access.
